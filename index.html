@@ -1,1 +1,508 @@
-PLACEHOLDER_WILL_REPLACE
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DQM: The Withered World — Monsterpedia</title>
+<style>
+  :root {
+    --dq-blue: #1a3a6b;
+    --dq-gold: #f0c040;
+    --dq-green: #2d8a4e;
+    --dq-slime: #6ecf6e;
+    --bg: #0f1c2e;
+    --card: #1a2a42;
+    --text: #e8f0ff;
+    --muted: #a0b4d0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: linear-gradient(160deg, #0a1424, #1a3050);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(90deg, var(--dq-blue), #2a5a9b);
+    padding: 1.2rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 4px solid var(--dq-gold);
+    box-shadow: 0 4px 20px rgba(0,0,0,.4);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.6rem;
+    color: var(--dq-gold);
+    text-shadow: 2px 2px 0 #000;
+  }
+  header .subtitle { font-size: .85rem; color: #cce; }
+  nav button {
+    background: var(--dq-gold);
+    color: #1a1a1a;
+    border: none;
+    padding: .6rem 1.2rem;
+    margin-left: .5rem;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  nav button.active, nav button:hover { background: #fff; }
+  .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+  .filters {
+    background: var(--card);
+    padding: 1rem;
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .8rem;
+    align-items: center;
+  }
+  .filters input, .filters select {
+    padding: .55rem .8rem;
+    border-radius: 6px;
+    border: 1px solid #3a5a80;
+    background: #0f1c2e;
+    color: var(--text);
+    font-size: .95rem;
+  }
+  .filters input[type="search"] { min-width: 220px; }
+  .stats-bar {
+    display: flex;
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  .progress {
+    flex: 1;
+    height: 10px;
+    background: #2a4060;
+    border-radius: 5px;
+    overflow: hidden;
+    margin-top: .3rem;
+  }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--dq-slime), #4ade80); transition: width .3s; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 1rem;
+    border: 1px solid #2a4060;
+    cursor: pointer;
+    transition: transform .15s, border-color .15s;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--dq-gold); }
+  .card.captured { border-left: 5px solid var(--dq-slime); }
+  .card h3 { margin: 0 0 .4rem; color: var(--dq-gold); }
+  .badge {
+    display: inline-block;
+    padding: .15rem .5rem;
+    border-radius: 20px;
+    font-size: .75rem;
+    font-weight: bold;
+    margin-right: .3rem;
+  }
+  .rank-G { background: #6b7280; }
+  .rank-F { background: #3b82f6; }
+  .rank-E { background: #8b5cf6; }
+  .rank-D { background: #10b981; }
+  .rank-C { background: #f59e0b; }
+  .family { background: #374151; }
+  .monster-detail {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.75);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .monster-detail.active { display: flex; }
+  .monster-detail-content {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 1.5rem;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    border: 2px solid var(--dq-gold);
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+    gap: .6rem;
+    margin: 1rem 0;
+  }
+  .stat { background: #0f1c2e; padding: .5rem; border-radius: 8px; text-align: center; }
+  .stat span { display: block; font-size: .75rem; color: var(--muted); }
+  .stat strong { font-size: 1.1rem; color: var(--dq-gold); }
+  .skill-tree, .locations { margin-top: 1rem; }
+  .skill-tree ul, .locations ul { margin: .4rem 0; padding-left: 1.2rem; }
+  #breeding {
+    display: none;
+  }
+  #breeding.active { display: block; }
+  .breed-controls {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    align-items: end;
+  }
+  .breed-controls select { min-width: 220px; padding: .6rem; }
+  .results {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 1rem;
+    min-height: 120px;
+  }
+  .result-item {
+    padding: .6rem;
+    border-bottom: 1px solid #2a4060;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .result-item:last-child { border: none; }
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: .8rem;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>DQM: The Withered World</h1>
+    <div class="subtitle">Monsterpedia · Synthesis Companion</div>
+  </div>
+  <nav>
+    <button id="tabPedia" class="active" onclick="showTab('pedia')">Monsterpedia</button>
+    <button id="tabBreed" onclick="showTab('breeding')">Breeding Calculator</button>
+  </nav>
+</header>
+
+<div class="container" id="pedia">
+  <div class="filters">
+    <input type="search" id="search" placeholder="Search name or family…" oninput="applyFilters()">
+    <select id="familyFilter" onchange="applyFilters()">
+      <option value="">All Families</option>
+      <option>Slime</option>
+      <option>Dragon</option>
+      <option>Beast</option>
+      <option>Bird</option>
+      <option>Plant</option>
+      <option>Bug</option>
+      <option>Demon</option>
+      <option>Zombie</option>
+      <option>Material</option>
+      <option>Aquatic</option>
+      <option>Undead</option>
+      <option>Nature</option>
+    </select>
+    <select id="rankFilter" onchange="applyFilters()">
+      <option value="">All Ranks</option>
+      <option>G</option>
+      <option>F</option>
+      <option>E</option>
+      <option>D</option>
+      <option>C</option>
+      <option>B</option>
+      <option>A</option>
+      <option>S</option>
+    </select>
+    <select id="statusFilter" onchange="applyFilters()">
+      <option value="">All</option>
+      <option value="captured">Captured</option>
+      <option value="missing">Missing</option>
+    </select>
+  </div>
+
+  <div class="stats-bar">
+    <div>Showing <span id="showing">0</span> / <span id="total">0</span></div>
+    <div style="flex:1">
+      Captured: <span id="capturedCount">0</span> / <span id="total2">0</span>
+      <div class="progress"><div id="progressBar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="grid" id="monsterGrid"></div>
+</div>
+
+<div class="container" id="breeding">
+  <h2 style="color:var(--dq-gold)">Breeding / Synthesis Calculator</h2>
+  <p style="color:var(--muted)">Select two parents to see possible offspring based on known family rules and special recipes.</p>
+  <div class="breed-controls">
+    <div>
+      <label>Parent 1</label><br>
+      <select id="parent1"></select>
+    </div>
+    <div>
+      <label>Parent 2</label><br>
+      <select id="parent2"></select>
+    </div>
+    <button id="calculate" style="background:var(--dq-gold);color:#111;border:none;padding:.7rem 1.2rem;border-radius:6px;font-weight:bold;cursor:pointer">Calculate</button>
+  </div>
+  <div class="results" id="breedResults">Select parents and press Calculate.</div>
+</div>
+
+<div class="monster-detail" id="detail"></div>
+
+<footer>Fan-made companion for Dragon Quest Monsters: The Withered World. Data is approximate and will expand. Checklist is session-only in sandboxed views.</footer>
+
+<script>
+// Sample / community-sourced monster data (expand as more is released)
+const monsters = [
+  {id:1, name:"Slime", family:"Slime", rank:"G", hp:45, mp:20, atk:32, def:28, agi:30, wis:18, locations:["Starting area"], synthesis:"Base form", skills:["Bang", "Frizz"], drops:["Slimedrop"]},
+  {id:2, name:"She-Slime", family:"Slime", rank:"G", hp:48, mp:22, atk:30, def:30, agi:32, wis:20, locations:["Early areas"], synthesis:"Slime family", skills:["Heal", "Sizz"], drops:["Yggdrasil leaf"]},
+  {id:3, name:"Bubble Slime", family:"Slime", rank:"G", hp:50, mp:25, atk:28, def:35, agi:28, wis:22, locations:["Wet areas"], synthesis:"Slime + aquatic", skills:["Poof", "Cool Breath"], drops:["Watery crystal"]},
+  {id:4, name:"Metal Slime", family:"Slime", rank:"F", hp:8, mp:10, atk:60, def:200, agi:80, wis:40, locations:["Rare spawns"], synthesis:"Special", skills:["Metal Body"], drops:["Metal slime"]}, 
+  {id:5, name:"King Slime", family:"Slime", rank:"E", hp:120, mp:40, atk:55, def:50, agi:35, wis:30, locations:["Synthesis"], synthesis:"Slime family high", skills:["Bang", "Fullheal"], drops:["Crown"]},
+  {id:6, name:"Dracky", family:"Demon", rank:"G", hp:40, mp:30, atk:35, def:22, agi:45, wis:28, locations:["Caves"], synthesis:"Base", skills:["Bang", "Sizz"], drops:["Wing"]},
+  {id:7, name:"Drakee", family:"Dragon", rank:"G", hp:55, mp:15, atk:48, def:35, agi:28, wis:15, locations:["Mountains"], synthesis:"Dragon base", skills:["Fire Breath"], drops:["Scale"]},
+  {id:8, name:"Platypunk", family:"Beast", rank:"G", hp:52, mp:18, atk:42, def:30, agi:38, wis:20, locations:["Rivers"], synthesis:"Beast base", skills:["Poison Attack"], drops:["Web"]},
+  {id:9, name:"Hammerhood", family:"Demon", rank:"F", hp:70, mp:25, atk:55, def:40, agi:25, wis:22, locations:["Ruins"], synthesis:"Demon mid", skills:["Kaboom"], drops:["Hammer"]},
+  {id:10, name:"Orc", family:"Beast", rank:"F", hp:85, mp:10, atk:60, def:45, agi:22, wis:15, locations:["Plains"], synthesis:"Beast mid", skills:["Oomph"], drops:["Meat"]},
+  {id:11, name:"Skeleton", family:"Undead", rank:"G", hp:40, mp:15, atk:45, def:25, agi:35, wis:20, locations:["Graveyards"], synthesis:"Undead base", skills:["Zam"], drops:["Bone"]},
+  {id:12, name:"Funghoul", family:"Nature", rank:"G", hp:48, mp:28, atk:30, def:32, agi:30, wis:35, locations:["Forests"], synthesis:"Nature base", skills:["Poison", "Heal"], drops:["Spore"]},
+  {id:13, name:"Lampling", family:"Material", rank:"G", hp:35, mp:40, atk:25, def:20, agi:40, wis:45, locations:["Night areas"], synthesis:"Material", skills:["Sizz", "Illuminate"], drops:["Lamp oil"]},
+  {id:14, name:"Toady", family:"Beast", rank:"G", hp:50, mp:20, atk:38, def:28, agi:42, wis:25, locations:["Swamps"], synthesis:"Beast", skills:["Tongue Lash"], drops:["Slime"]},
+  {id:15, name:"Candy Cat", family:"Beast", rank:"F", hp:60, mp:25, atk:48, def:32, agi:50, wis:22, locations:["Sweet areas"], synthesis:"Beast", skills:["Pounce"], drops:["Candy"]},
+  {id:16, name:"Great Sabrecub", family:"Beast", rank:"E", hp:90, mp:15, atk:70, def:40, agi:45, wis:18, locations:["High areas"], synthesis:"Beast high", skills:["Slash"], drops:["Fang"]},
+  {id:17, name:"Bunicorn", family:"Beast", rank:"F", hp:75, mp:20, atk:58, def:42, agi:35, wis:20, locations:["Fields"], synthesis:"Beast", skills:["Charge"], drops:["Horn"]},
+  {id:18, name:"Fat Rat", family:"Beast", rank:"G", hp:55, mp:10, atk:40, def:30, agi:32, wis:15, locations:["Towns"], synthesis:"Beast", skills:["Nibble"], drops:["Cheese"]},
+  {id:19, name:"Funky Ferret", family:"Beast", rank:"F", hp:65, mp:22, atk:50, def:35, agi:48, wis:25, locations:["Forests"], synthesis:"Beast", skills:["Dance"], drops:["Fur"]},
+  {id:20, name:"Komodo", family:"Dragon", rank:"F", hp:80, mp:20, atk:62, def:45, agi:30, wis:20, locations:["Volcanic"], synthesis:"Dragon", skills:["Fire Breath"], drops:["Scale"]},
+  {id:21, name:"Vegandragora", family:"Nature", rank:"F", hp:70, mp:35, atk:45, def:40, agi:28, wis:40, locations:["Jungles"], synthesis:"Nature + Dragon", skills:["Sap", "Heal"], drops:["Leaf"]},
+  {id:22, name:"Damselfly", family:"Bug", rank:"G", hp:38, mp:25, atk:32, def:22, agi:55, wis:30, locations:["Lakes"], synthesis:"Bug", skills:["Flutter"], drops:["Wing"]},
+  {id:23, name:"Pteranodon", family:"Bird", rank:"E", hp:85, mp:15, atk:65, def:38, agi:50, wis:18, locations:["Cliffs"], synthesis:"Bird", skills:["Dive"], drops:["Feather"]},
+  {id:24, name:"Croc-a-Bugle-doo", family:"Aquatic", rank:"F", hp:95, mp:10, atk:68, def:50, agi:25, wis:15, locations:["Rivers"], synthesis:"Aquatic", skills:["Bite"], drops:["Tooth"]},
+  {id:25, name:"Raptile", family:"Dragon", rank:"E", hp:100, mp:25, atk:75, def:48, agi:40, wis:22, locations:["Caves"], synthesis:"Dragon mid", skills:["Flame Slash"], drops:["Claw"]},
+  {id:26, name:"Stark Raven", family:"Bird", rank:"F", hp:60, mp:30, atk:50, def:30, agi:52, wis:35, locations:["Night"], synthesis:"Bird", skills:["Zam"], drops:["Feather"]},
+  {id:27, name:"Bantamweight", family:"Bird", rank:"G", hp:45, mp:15, atk:42, def:28, agi:48, wis:20, locations:["Farms"], synthesis:"Bird", skills:["Peck"], drops:["Egg"]},
+  {id:28, name:"Kingfuschia", family:"Plant", rank:"E", hp:80, mp:40, atk:40, def:45, agi:25, wis:50, locations:["Gardens"], synthesis:"Plant", skills:["Sleep", "Heal"], drops:["Petal"]},
+  {id:29, name:"Khalamari kid", family:"Aquatic", rank:"G", hp:42, mp:28, atk:35, def:25, agi:38, wis:32, locations:["Seas"], synthesis:"Aquatic", skills:["Ink"], drops:["Ink"]},
+  {id:30, name:"Tumbledweeb", family:"Nature", rank:"G", hp:40, mp:20, atk:30, def:28, agi:45, wis:25, locations:["Deserts"], synthesis:"Nature", skills:["Roll"], drops:["Seed"]},
+  {id:31, name:"String fella", family:"Material", rank:"G", hp:35, mp:15, atk:28, def:22, agi:40, wis:20, locations:["Ruins"], synthesis:"Material", skills:["Bind"], drops:["String"]},
+  {id:32, name:"Burr baby", family:"Nature", rank:"G", hp:38, mp:22, atk:32, def:30, agi:35, wis:28, locations:["Forests"], synthesis:"Nature", skills:["Stick"], drops:["Burr"]},
+  {id:33, name:"Sacksquatch", family:"Beast", rank:"F", hp:90, mp:15, atk:65, def:48, agi:28, wis:18, locations:["Mountains"], synthesis:"Beast", skills:["Smash"], drops:["Hide"]},
+  {id:34, name:"Lump Wizard", family:"Material", rank:"F", hp:55, mp:50, atk:35, def:30, agi:30, wis:55, locations:["Towers"], synthesis:"Material", skills:["Kaboom", "Zap"], drops:["Staff"]},
+  {id:35, name:"Lunatick", family:"Bug", rank:"F", hp:50, mp:35, atk:40, def:28, agi:48, wis:40, locations:["Night"], synthesis:"Bug", skills:["Moonbeam"], drops:["Shell"]},
+  {id:36, name:"Lips", family:"Demon", rank:"F", hp:48, mp:40, atk:38, def:25, agi:42, wis:45, locations:["Caves"], synthesis:"Demon", skills:["Kiss", "Charm"], drops:["Lipstick"]},
+  {id:37, name:"Little Devil", family:"Demon", rank:"G", hp:42, mp:35, atk:40, def:22, agi:50, wis:38, locations:["Hellish"], synthesis:"Demon", skills:["Fire", "Bang"], drops:["Horn"]},
+  {id:38, name:"Wax murderer", family:"Undead", rank:"E", hp:75, mp:20, atk:55, def:40, agi:25, wis:30, locations:["Dungeons"], synthesis:"Undead", skills:["Melt", "Zam"], drops:["Wax"]},
+  {id:39, name:"Skipper", family:"Aquatic", rank:"F", hp:70, mp:18, atk:52, def:38, agi:40, wis:20, locations:["Ports"], synthesis:"Aquatic", skills:["Sail"], drops:["Hook"]},
+  {id:40, name:"Will-o'-the-Whips", family:"Material", rank:"F", hp:45, mp:45, atk:30, def:25, agi:55, wis:48, locations:["Swamps"], synthesis:"Material", skills:["Fire", "Confuse"], drops:["Flame"]},
+  {id:41, name:"Firespirit", family:"Material", rank:"E", hp:50, mp:55, atk:35, def:28, agi:50, wis:52, locations:["Volcanoes"], synthesis:"Material", skills:["Sizz", "Kaboom"], drops:["Ember"]},
+  {id:42, name:"Muddy hand", family:"Undead", rank:"G", hp:40, mp:15, atk:35, def:30, agi:30, wis:20, locations:["Bogs"], synthesis:"Undead", skills:["Grab"], drops:["Mud"]},
+  {id:43, name:"Jackilles", family:"Demon", rank:"E", hp:80, mp:40, atk:60, def:38, agi:45, wis:42, locations:["Special"], synthesis:"Demon high", skills:["Jack", "Zam"], drops:["Pumpkin"]}
+];
+
+// Unique names for breeding selects
+const uniqueMonsters = [];
+const seen = new Set();
+monsters.forEach(m => {
+  if (!seen.has(m.name)) {
+    seen.add(m.name);
+    uniqueMonsters.push(m);
+  }
+});
+
+// Checklist is in-memory only (sandboxed viewers block all persistent storage)
+let captured = [];
+
+function saveCaptured() {
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = monsters.length;
+  const cap = captured.length;
+  document.getElementById("capturedCount").textContent = cap;
+  document.getElementById("total2").textContent = total;
+  document.getElementById("progressBar").style.width = (cap / total * 100) + "%";
+}
+
+function renderGrid(list = monsters) {
+  const grid = document.getElementById("monsterGrid");
+  grid.innerHTML = "";
+  document.getElementById("showing").textContent = list.length;
+  document.getElementById("total").textContent = monsters.length;
+
+  list.forEach(m => {
+    const isCap = captured.includes(m.id);
+    const card = document.createElement("div");
+    card.className = "card" + (isCap ? " captured" : "");
+    card.innerHTML = `
+      <div class="check"><input type="checkbox" ${isCap ? "checked" : ""} data-id="${m.id}"></div>
+      <h3>${m.name}</h3>
+      <div>
+        <span class="badge rank-${m.rank}">Rank ${m.rank}</span>
+        <span class="badge family">${m.family}</span>
+      </div>
+      <div style="margin-top:.5rem;font-size:.85rem;color:var(--muted)">
+        HP ${m.hp} · ATK ${m.atk} · DEF ${m.def}<br>
+        AGI ${m.agi} · WIS ${m.wis}
+      </div>
+    `;
+    card.querySelector("input").addEventListener("click", e => {
+      e.stopPropagation();
+      const id = +e.target.dataset.id;
+      if (e.target.checked) {
+        if (!captured.includes(id)) captured.push(id);
+      } else {
+        captured = captured.filter(x => x !== id);
+      }
+      saveCaptured();
+      card.classList.toggle("captured", e.target.checked);
+    });
+    card.addEventListener("click", () => showDetail(m));
+    grid.appendChild(card);
+  });
+  updateProgress();
+}
+
+function showDetail(m) {
+  const d = document.getElementById("detail");
+  d.classList.add("active");
+  d.innerHTML = `
+    <div class="monster-detail-content">
+      <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:0.5rem">
+        <div>
+          <h2 style="margin:0;color:var(--dq-gold)">${m.name} <span class="badge rank-${m.rank}">${m.rank}</span></h2>
+          <div style="color:var(--muted);margin:.3rem 0">Family: ${m.family} · Monsterpedia #${m.id}</div>
+        </div>
+        <button onclick="document.getElementById('detail').classList.remove('active')" style="background:#444;color:#fff;border:none;padding:.4rem .8rem;border-radius:6px;cursor:pointer;font-size:1.1rem">✕</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><span>HP</span><strong>${m.hp}</strong></div>
+        <div class="stat"><span>MP</span><strong>${m.mp}</strong></div>
+        <div class="stat"><span>ATK</span><strong>${m.atk}</strong></div>
+        <div class="stat"><span>DEF</span><strong>${m.def}</strong></div>
+        <div class="stat"><span>AGI</span><strong>${m.agi}</strong></div>
+        <div class="stat"><span>WIS</span><strong>${m.wis}</strong></div>
+      </div>
+      <div class="locations">
+        <strong>Locations / How to Get</strong>
+        <ul>${m.locations.length ? m.locations.map(l => `<li>${l}</li>`).join("") : "<li>Primarily synthesis</li>"}</ul>
+        <div style="margin-top:.5rem"><strong>Synthesis:</strong> ${m.synthesis}</div>
+      </div>
+      <div class="skill-tree">
+        <strong>Skill Tree / Talents</strong>
+        <ul>${m.skills.map(s => `<li>${s}</li>`).join("")}</ul>
+        <small style="color:var(--muted)">Full talent trees (with point costs) expand in later updates. Inheritance: child keeps ~half parent talent points.</small>
+      </div>
+      <div style="margin-top:1rem">
+        <strong>Drops:</strong> ${m.drops.length ? m.drops.join(", ") : "None listed"}
+      </div>
+    </div>
+  `;
+  // Close when clicking the backdrop
+  d.onclick = (e) => {
+    if (e.target === d) d.classList.remove("active");
+  };
+}
+
+// Filters
+function applyFilters() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const fam = document.getElementById("familyFilter").value;
+  const rank = document.getElementById("rankFilter").value;
+  const status = document.getElementById("statusFilter").value;
+
+  const filtered = monsters.filter(m => {
+    if (q && !m.name.toLowerCase().includes(q) && !m.family.toLowerCase().includes(q)) return false;
+    if (fam && m.family !== fam) return false;
+    if (rank && m.rank !== rank) return false;
+    if (status === "captured" && !captured.includes(m.id)) return false;
+    if (status === "missing" && captured.includes(m.id)) return false;
+    return true;
+  });
+  renderGrid(filtered);
+}
+
+function showTab(tab) {
+  document.getElementById("pedia").style.display = tab === "pedia" ? "block" : "none";
+  document.getElementById("breeding").classList.toggle("active", tab === "breeding");
+  document.getElementById("tabPedia").classList.toggle("active", tab === "pedia");
+  document.getElementById("tabBreed").classList.toggle("active", tab === "breeding");
+}
+
+// Breeding data (simplified special recipes + family rules)
+const specialRecipes = [
+  {p1:"Slime", p2:"She-Slime", child:"King Slime", rank:"E"},
+  {p1:"Metal Slime", p2:"Slime", child:"Metal King Slime", rank:"D"},
+  {p1:"Dracky", p2:"Drakee", child:"Dragonpup", rank:"F"}
+];
+
+function populateParents() {
+  const opts = uniqueMonsters.map(m => `<option value="${m.name}">${m.name} (${m.rank} ${m.family})</option>`).join("");
+  document.getElementById("parent1").innerHTML = opts;
+  document.getElementById("parent2").innerHTML = opts;
+}
+populateParents();
+
+document.getElementById("calculate").onclick = () => {
+  const p1 = document.getElementById("parent1").value;
+  const p2 = document.getElementById("parent2").value;
+  const results = document.getElementById("breedResults");
+  if (!p1 || !p2) return;
+
+  const m1 = uniqueMonsters.find(m => m.name === p1);
+  const m2 = uniqueMonsters.find(m => m.name === p2);
+  const possible = [];
+
+  // Special exact pairs
+  specialRecipes.forEach(r => {
+    if ((r.p1 === p1 && r.p2 === p2) || (r.p1 === p2 && r.p2 === p1)) {
+      possible.push({name: r.child, note: "Special recipe", rank: r.rank});
+    }
+  });
+
+  // Family rules (simplified demo-style)
+  const families = [m1.family, m2.family];
+  if (families.includes("Slime") && families.includes("Dragon")) possible.push({name:"Bad Egg / Drake Slime", note:"Slime + Dragon family rule", rank:"G/F"});
+  if (families.includes("Slime") && families.includes("Beast")) possible.push({name:"Slime Stack / Mottle Slime", note:"Slime + Beast family rule", rank:"G/F"});
+  if (families.includes("Slime") && families.includes("Nature")) possible.push({name:"Buddy Slime / Onion Slime", note:"Slime + Nature family rule", rank:"G/F"});
+  if (families.includes("Slime") && families.includes("Undead")) possible.push({name:"Bubble Slime / Snowmangler", note:"Slime + Undead family rule", rank:"G/F"});
+  if (families.includes("Slime") && families.includes("Demon")) possible.push({name:"Healslime / Slime Knight", note:"Slime + Demon family rule", rank:"G/F"});
+
+  // Always can recreate parents
+  possible.push({name: p1, note: "Parent species (always available)", rank: m1.rank});
+  if (p1 !== p2) possible.push({name: p2, note: "Parent species (always available)", rank: m2.rank});
+
+  if (possible.length === 0) {
+    results.innerHTML = `<div class="result-item">No special combinations found. In-game you can usually recreate the parent species. Experiment!</div>`;
+    return;
+  }
+
+  results.innerHTML = possible.map(p => `
+    <div class="result-item">
+      <div><strong>${p.name}</strong><br><small style="color:var(--muted)">${p.note}</small></div>
+      <span class="badge rank-${p.rank?.charAt(0) || 'G'}">${p.rank || "?"}</span>
+    </div>
+  `).join("");
+};
+
+// Init
+renderGrid();
+</script>
+</body>
+</html>
